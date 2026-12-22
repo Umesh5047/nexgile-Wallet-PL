@@ -114,9 +114,9 @@ def fetch_debug_config(conn) -> dict:
     if row is None:
         return {
             "bug_duplicate_retry": True,
-            "bug_wrong_status": False,
-            "bug_debit_only": False,
-            "bug_race_condition": False,
+            "bug_wrong_status": True,
+            "bug_debit_only": True,
+            "bug_race_condition": True,
             "bug_duplicate_refund": True,
             "expected_total_paise": 1100000,
         }
@@ -550,14 +550,14 @@ def send_money():
         if sender_balance_snapshot < amount_paise:
             return jsonify({"error": "Insufficient wallet balance."}), 400
 
-        if bug_race_condition:
-            triggered_bugs.append("RACE_CONDITION")
-            time.sleep(0.25)
-
         receiver_wallet = conn.execute(
             "SELECT balance_paise FROM wallets WHERE user_id = ?", (receiver["id"],)
         ).fetchone()
         receiver_balance_snapshot = receiver_wallet["balance_paise"]
+
+        if bug_race_condition:
+            triggered_bugs.append("RACE_CONDITION")
+            time.sleep(0.25)
 
         # Non-atomic update #1: Debit sender and COMMIT immediately!
         if bug_race_condition:

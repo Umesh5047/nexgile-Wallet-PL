@@ -10,7 +10,7 @@ import type {
   WalletTransaction,
 } from '../types/wallet';
 
-const STORAGE_KEY = 'payledger_local_demo_v1';
+const STORAGE_KEY = 'payledger_local_demo_v2';
 const ACTIVE_USER_KEY = 'payledger_local_active_user_v1';
 
 interface StoredUser {
@@ -82,9 +82,9 @@ function createInitialDb(): LocalDatabase {
     transactions: [],
     debug_config: {
       bug_duplicate_retry: true,
-      bug_wrong_status: false,
-      bug_debit_only: false,
-      bug_race_condition: false,
+      bug_wrong_status: true,
+      bug_debit_only: true,
+      bug_race_condition: true,
       bug_duplicate_refund: true,
       expected_total_paise: 1100000,
     },

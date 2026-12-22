@@ -14,6 +14,13 @@ import type {
 import { BUG_CATALOG, formatINR, formatTimeShort } from '../lib/format';
 import { BackendSourceViewer } from './BackendSourceViewer';
 
+interface BugDemoOutcome {
+  summary: string;
+  detail: string;
+  umeshAfter: number;
+  rahulAfter: number;
+}
+
 interface DebugLabViewProps {
   mode: BackendMode;
   snapshot: DebugSnapshot | null;
@@ -25,6 +32,9 @@ interface DebugLabViewProps {
     umeshAfter: number;
     rahulAfter: number;
   }>;
+  onRunBugDemo: (
+    bugKey: keyof Omit<DebugConfig, 'expected_total_paise'>,
+  ) => Promise<BugDemoOutcome>;
   onResetDemo: () => Promise<void>;
 }
 
@@ -43,9 +53,12 @@ export function DebugLabView({
   snapshot,
   onToggleBug,
   onRunRetryScenario,
+  onRunBugDemo,
   onResetDemo,
 }: DebugLabViewProps) {
   const [running, setRunning] = useState(false);
+  const [runningBugKey, setRunningBugKey] = useState<string | null>(null);
+  const [bugResults, setBugResults] = useState<Record<string, BugDemoOutcome>>({});
   const [resetting, setResetting] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,12 +87,28 @@ export function DebugLabView({
     }
   }
 
+  async function handleRunSingleBug(
+    key: keyof Omit<DebugConfig, 'expected_total_paise'>,
+  ) {
+    setRunningBugKey(key);
+    setError(null);
+    try {
+      const outcome = await onRunBugDemo(key);
+      setBugResults((prev) => ({ ...prev, [key]: outcome }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to run bug scenario.');
+    } finally {
+      setRunningBugKey(null);
+    }
+  }
+
   async function handleReset() {
     setError(null);
     setResetting(true);
     try {
       await onResetDemo();
       setRunLog(null);
+      setBugResults({});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Reset failed.');
     } finally {
@@ -217,42 +246,71 @@ export function DebugLabView({
           <div className="divide-y divide-slate-100">
             {BUG_CATALOG.map((bug) => {
               const enabled = Boolean(snapshot?.config[bug.key]);
+              const result = bugResults[bug.key];
+              const isRunningThis = runningBugKey === bug.key;
               return (
-                <div key={bug.key} className="px-6 py-4 flex items-start justify-between gap-4">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="text-xs font-mono font-medium text-blue-700">
-                        {bug.number}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-300">
-                        ·
-                      </span>
-                      <h4 className="text-sm font-semibold text-slate-900">{bug.title}</h4>
+                <div key={bug.key} className="px-6 py-4 space-y-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="text-xs font-mono font-medium text-blue-700">
+                          {bug.number}
+                        </span>
+                        <span aria-hidden="true" className="text-slate-300">
+                          ·
+                        </span>
+                        <h4 className="text-sm font-semibold text-slate-900">{bug.title}</h4>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">{bug.shortDesc}</p>
+                      <p className="text-[11px] text-slate-500">
+                        Cause: {bug.rootCause}
+                      </p>
+                      <p className="text-[11px] font-mono text-slate-400">{bug.whereInBackend}</p>
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{bug.shortDesc}</p>
-                    <p className="text-[11px] text-slate-500">
-                      Cause: {bug.rootCause}
-                    </p>
-                    <p className="text-[11px] font-mono text-slate-400">{bug.whereInBackend}</p>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        disabled={Boolean(runningBugKey) || running || resetting}
+                        onClick={() => handleRunSingleBug(bug.key)}
+                        className="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 disabled:opacity-50 text-xs font-medium text-blue-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <Play className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        {isRunningThis ? 'Running...' : 'Run'}
+                      </button>
+
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        disabled={savingKey === bug.key}
+                        onClick={() => handleToggle(bug.key, !enabled)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                          enabled ? 'bg-blue-700' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span className="sr-only">Toggle {bug.title}</span>
+                        <span
+                          className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
+                            enabled ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={enabled}
-                    disabled={savingKey === bug.key}
-                    onClick={() => handleToggle(bug.key, !enabled)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                      enabled ? 'bg-blue-700' : 'bg-slate-300'
-                    }`}
-                  >
-                    <span className="sr-only">Toggle {bug.title}</span>
-                    <span
-                      className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-                        enabled ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
-                  </button>
+                  {result && (
+                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+                      <p className="font-semibold flex items-center gap-1.5">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-700 shrink-0" aria-hidden="true" />
+                        {result.summary}
+                      </p>
+                      <p className="leading-relaxed">{result.detail}</p>
+                      <p className="font-mono tabular-nums text-amber-900">
+                        Umesh: {formatINR(result.umeshAfter)} · Rahul: {formatINR(result.rahulAfter)}
+                      </p>
+                    </div>
+                  )}
                 </div>
               );
             })}

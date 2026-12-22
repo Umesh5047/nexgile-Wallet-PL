@@ -62,9 +62,9 @@ CREATE INDEX IF NOT EXISTS idx_transactions_request_id ON transactions (request_
 CREATE TABLE IF NOT EXISTS debug_config (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     bug_duplicate_retry INTEGER NOT NULL DEFAULT 1,
-    bug_wrong_status INTEGER NOT NULL DEFAULT 0,
-    bug_debit_only INTEGER NOT NULL DEFAULT 0,
-    bug_race_condition INTEGER NOT NULL DEFAULT 0,
+    bug_wrong_status INTEGER NOT NULL DEFAULT 1,
+    bug_debit_only INTEGER NOT NULL DEFAULT 1,
+    bug_race_condition INTEGER NOT NULL DEFAULT 1,
     bug_duplicate_refund INTEGER NOT NULL DEFAULT 1,
     expected_total_paise INTEGER NOT NULL DEFAULT 1100000,
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
@@ -78,4 +78,4 @@ INSERT OR IGNORE INTO debug_config (
     bug_race_condition,
     bug_duplicate_refund,
     expected_total_paise
-) VALUES (1, 1, 0, 0, 0, 1, 1100000);
+) VALUES (1, 1, 1, 1, 1, 1, 1100000);
