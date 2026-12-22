@@ -1,0 +1,28 @@
+-- Reference SQL Seed Data for Phase 1 Local Debugging Demo
+-- Actual application startup seeding is executed in backend/db.py so that
+-- demo passwords are hashed dynamically with werkzeug.security (scrypt).
+--
+-- Demo Accounts:
+--   Umesh (umesh@wallet.local) -> Initial Wallet Balance: INR 10,000.00 (1,000,000 paise)
+--   Rahul (rahul@wallet.local) -> Initial Wallet Balance: INR  1,000.00 (  100,000 paise)
+--   Expected Total System Funds: INR 11,000.00 (1,100,000 paise)
+--
+-- Example manual SQL verification queries (run with: sqlite3 wallet.db):
+--
+--   SELECT u.full_name, u.email, w.wallet_number, printf('%.2f', w.balance_paise / 100.0) AS balance_inr
+--   FROM users u
+--   JOIN wallets w ON w.user_id = u.id;
+--
+--   SELECT id, tx_ref, request_id, tx_type, amount_paise / 100.0 AS amount_inr, status, actual_effect, bug_flags
+--   FROM transactions
+--   ORDER BY id DESC;
+--
+--   -- Detect duplicate transfers created by retried request_id (Bug 1):
+--   SELECT request_id, COUNT(*) AS occurrences, SUM(amount_paise) / 100.0 AS total_debited_inr
+--   FROM transactions
+--   WHERE request_id IS NOT NULL AND tx_type = 'TRANSFER'
+--   GROUP BY request_id
+--   HAVING COUNT(*) > 1;
+--
+--   -- Detect total system money mismatch (Bug 3, Bug 4, Bug 5):
+--   SELECT SUM(balance_paise) / 100.0 AS actual_total_inr FROM wallets;

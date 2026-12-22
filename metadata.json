@@ -1,0 +1,6 @@
+{
+  "name": "PayLedger",
+  "description": "Phase 1 Digital Wallet Management System with a React fintech dashboard, separate Python Flask + SQLite backend source code, and an isolated local debugging environment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

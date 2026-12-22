@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+wallet.db
+wallet.db-journal
+wallet.db-wal
+wallet.db-shm
